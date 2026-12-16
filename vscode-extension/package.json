@@ -3,7 +3,19 @@
   "displayName": "CLI Tool Agent",
   "description": "A VS Code coding agent backed by the shared Render service.",
   "version": "0.1.0",
-  "publisher": "local-dev",
+  "publisher": "yashparmar2604",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Yashparmar2604/coding-agent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Yashparmar2604/coding-agent/issues"
+  },
+  "keywords": [
+    "coding agent",
+    "AI",
+    "OpenRouter"
+  ],
   "license": "UNLICENSED",
   "engines": {
     "vscode": "^1.96.0"
