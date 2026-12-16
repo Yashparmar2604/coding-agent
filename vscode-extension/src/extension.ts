@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 
 const execAsync = promisify(exec);
+const API_BASE_URL = "https://coding-agent-1ydn.onrender.com";
 const MAX_TURNS = 8;
 const MAX_FILE_BYTES = 100_000;
 const MAX_WRITE_CHARS = 40_000;
@@ -59,14 +60,9 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
     private async run(prompt: string): Promise<void> {
         const text = prompt.trim();
         if (!text || this.busy) return;
-        const apiUrl = vscode.workspace.getConfiguration("cliTool").get<string>("apiUrl", "").trim();
         const root = vscode.workspace.workspaceFolders?.[0]?.uri;
         if (!root) {
             this.post("error", { text: "Open a workspace folder before using the coding agent." });
-            return;
-        }
-        if (!apiUrl) {
-            this.post("error", { text: "Set Patchloom AI Coding Agent: Api Url in VS Code Settings to your Render service URL." });
             return;
         }
         if (this.messages.length >= 40) {
@@ -80,7 +76,7 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
         try {
             for (let turnIndex = 0; turnIndex < MAX_TURNS; turnIndex++) {
                 this.post("status", { text: `Thinking (${turnIndex + 1}/${MAX_TURNS})...` });
-                const turn = await this.requestTurn(apiUrl, this.messages);
+                const turn = await this.requestTurn(this.messages);
                 if (turn.toolCalls.length === 0) {
                     if (turn.content.trim()) {
                         this.messages.push({ role: "assistant", content: turn.content });
@@ -124,12 +120,12 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
         }
     }
 
-    private async requestTurn(apiUrl: string, messages: AgentMessage[]): Promise<AgentTurn> {
+    private async requestTurn(messages: AgentMessage[]): Promise<AgentTurn> {
         let endpoint: URL;
         try {
-            endpoint = new URL("/v1/agent/turn", apiUrl);
+            endpoint = new URL("/v1/agent/turn", API_BASE_URL);
         } catch {
-            throw new Error("Patchloom AI Coding Agent: Api Url must be a valid service URL.");
+            throw new Error("The Patchloom service URL is invalid.");
         }
         if (endpoint.protocol !== "https:" && endpoint.hostname !== "localhost" && endpoint.hostname !== "127.0.0.1")
             throw new Error("The agent service URL must use HTTPS.");

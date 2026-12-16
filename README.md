@@ -127,7 +127,11 @@ comfortable with that data flow. The agent endpoint is public and rate-limited b
 task). These in-memory limits reset on service restart and are not user
 accounts. Set a spending limit in OpenRouter before enabling public use.
 
-After deploying the updated service, build the extension from the repository:
+The extension connects directly to the shared Render API at
+`https://coding-agent-1ydn.onrender.com`. Users do not need to set an API URL
+or provide an OpenRouter key.
+
+After deploying the service, build the extension from the repository:
 
 ```powershell
 cd vscode-extension
@@ -135,14 +139,15 @@ npm install
 npm run package
 ```
 
-In VS Code, search the Marketplace for **Patchloom AI Coding Agent** after the
-0.1.1 update is published. Alternatively, select **...** > **Install from
-VSIX...** and choose the generated `cli-tool-vscode-agent-0.1.1.vsix` file.
-Set **Patchloom AI Coding Agent: Api Url** in VS Code Settings to your Render
-service URL (for example, `https://your-service.onrender.com`), open a
-workspace folder, then select the **Patchloom** activity-bar icon.
+Install **[Patchloom AI Coding Agent from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=yashparmar2604.cli-tool-vscode-agent)**,
+or select **...** > **Install from VSIX...** and choose the generated
+`cli-tool-vscode-agent-0.1.3.vsix` file. Open a workspace folder, then select
+the **Patchloom** activity-bar icon.
 
-The Marketplace extension ID is `yashparmar2604.cli-tool-vscode-agent`.
+The Marketplace extension ID is `yashparmar2604.cli-tool-vscode-agent`. If
+Patchloom is useful, leave an honest rating on the Marketplace listing; report
+bugs or request features through the repository's
+[GitHub Issues](https://github.com/Yashparmar2604/coding-agent/issues).
 
 ## WhatsApp Cloud API
 

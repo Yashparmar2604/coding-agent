@@ -1,8 +1,8 @@
 {
   "name": "cli-tool-vscode-agent",
   "displayName": "Patchloom AI Coding Agent",
-  "description": "Workspace-aware AI coding agent for VS Code. Reviews project files and proposes edits and terminal commands for your approval, powered by Render and OpenRouter.",
-  "version": "0.1.1",
+  "description": "AI coding agent for VS Code: chat with your workspace, review proposed file edits, and approve terminal commands. Powered by your Render service and OpenRouter.",
+  "version": "0.1.3",
   "publisher": "yashparmar2604",
   "repository": {
     "type": "git",
@@ -14,12 +14,11 @@
   "keywords": [
     "Patchloom",
     "AI coding agent",
-    "AI coding assistant",
-    "AI code generator",
-    "code assistant",
-    "coding agent",
     "VS Code AI",
-    "workspace agent",
+    "coding assistant",
+    "workspace coding assistant",
+    "AI code review",
+    "code editing",
     "OpenRouter",
     "Render"
   ],
@@ -44,16 +43,6 @@
         "title": "Patchloom: Open AI Coding Agent"
       }
     ],
-    "configuration": {
-      "title": "Patchloom AI Coding Agent",
-      "properties": {
-        "cliTool.apiUrl": {
-          "type": "string",
-          "default": "",
-          "description": "Base URL of the shared Render service, for example https://your-service.onrender.com."
-        }
-      }
-    },
     "viewsContainers": {
       "activitybar": [
         {
@@ -67,7 +56,8 @@
       "cliTool": [
         {
           "id": "cliTool.agentView",
-          "name": "AI Coding Chat"
+          "name": "AI Coding Chat",
+          "type": "webview"
         }
       ]
     }
