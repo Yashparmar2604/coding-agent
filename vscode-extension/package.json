@@ -1,0 +1,66 @@
+{
+  "name": "cli-tool-vscode-agent",
+  "displayName": "CLI Tool Agent",
+  "description": "A VS Code coding agent backed by the shared Render service.",
+  "version": "0.1.0",
+  "publisher": "local-dev",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Machine Learning",
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:cliTool.agentView",
+    "onCommand:cliTool.openChat"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "cliTool.openChat",
+        "title": "CLI Tool Agent: Open Chat"
+      }
+    ],
+    "configuration": {
+      "title": "CLI Tool Agent",
+      "properties": {
+        "cliTool.apiUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Base URL of the shared Render service, for example https://your-service.onrender.com."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "cliTool",
+          "title": "CLI Tool Agent",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "cliTool": [
+        {
+          "id": "cliTool.agentView",
+          "name": "Coding Agent"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "@types/vscode": "^1.96.0",
+    "@vscode/vsce": "^3.3.2",
+    "typescript": "^5.8.3"
+  }
+}
