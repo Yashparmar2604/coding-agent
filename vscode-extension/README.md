@@ -1,7 +1,7 @@
-# Yash Parmar AI Coding Agent
+# Patchloom AI Coding Agent
 
-An AI coding assistant for VS Code that works with the current workspace and
-uses your shared Render service for model requests.
+A workspace-aware AI coding agent for VS Code, powered by your Render service
+and OpenRouter.
 
 ## Setup
 
@@ -10,9 +10,12 @@ uses your shared Render service for model requests.
    to Render as a Docker Web Service.
 2. Set `OPENROUTER_API_KEY` and `OPENROUTER_DEFAULT_MODEL` in the Render
    service's environment settings.
-3. In VS Code Settings, set **Yash Parmar AI Coding Agent: Api Url** to the Render service
+3. In VS Code Settings, set **Patchloom AI Coding Agent: Api Url** to the Render service
    URL, such as `https://your-service.onrender.com`.
-4. Open a workspace folder and select the **Yash AI Agent** activity-bar icon.
+4. Open a workspace folder and select the **Patchloom** activity-bar icon.
+
+After the Marketplace update is published, search for **Patchloom AI Coding
+Agent** or install it by ID: `yashparmar2604.cli-tool-vscode-agent`.
 
 ## What it can do
 

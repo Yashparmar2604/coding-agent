@@ -112,13 +112,13 @@ The Telegram bot uses long polling in the same Render service. Open the bot in
 Telegram, press **Start**, and send a prompt. It shows a typing indicator and
 streams longer replies in chunks. No inbox or workspace file edits are used.
 
-### VS Code coding-agent extension
+### Patchloom AI Coding Agent extension
 
-The extension adds a chat view to VS Code and uses the same Render service for
-model requests. It can list and read workspace files, propose file writes, and
-propose shell commands. Each write and command requires an approval prompt in
-VS Code; the extension restricts file tools to the open workspace and skips
-common secret paths such as `.env*`, `.git`, and `node_modules`.
+Patchloom adds an AI coding-agent chat view to VS Code and uses the same Render
+service for model requests. It can list and read workspace files, propose file
+writes, and propose shell commands. Each write and command requires an approval
+prompt in VS Code; the extension restricts file tools to the open workspace
+and skips common secret paths such as `.env*`, `.git`, and `node_modules`.
 
 Prompts, files the agent reads, and approved command output are sent through the
 Render service to OpenRouter. Do not use it with sensitive code unless you are
@@ -135,14 +135,14 @@ npm install
 npm run package
 ```
 
-In VS Code, open the Extensions view, select **...** > **Install from VSIX...**,
-and choose the generated `cli-tool-vscode-agent-0.1.0.vsix` file. Set
-**CLI Tool Agent: Api Url** in VS Code Settings to your Render service URL
-(for example, `https://your-service.onrender.com`), open a workspace folder,
-then select the **CLI Tool Agent** activity-bar icon.
+In VS Code, search the Marketplace for **Patchloom AI Coding Agent** after the
+0.1.1 update is published. Alternatively, select **...** > **Install from
+VSIX...** and choose the generated `cli-tool-vscode-agent-0.1.1.vsix` file.
+Set **Patchloom AI Coding Agent: Api Url** in VS Code Settings to your Render
+service URL (for example, `https://your-service.onrender.com`), open a
+workspace folder, then select the **Patchloom** activity-bar icon.
 
-The extension is not published to the Marketplace by this build; share the
-generated VSIX privately or publish it under your own Marketplace publisher.
+The Marketplace extension ID is `yashparmar2604.cli-tool-vscode-agent`.
 
 ## WhatsApp Cloud API
 

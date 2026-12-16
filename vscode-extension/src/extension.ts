@@ -66,7 +66,7 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
             return;
         }
         if (!apiUrl) {
-            this.post("error", { text: "Set CLI Tool Agent: Api Url in VS Code Settings to your Render service URL." });
+            this.post("error", { text: "Set Patchloom AI Coding Agent: Api Url in VS Code Settings to your Render service URL." });
             return;
         }
         if (this.messages.length >= 40) {
@@ -129,7 +129,7 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
         try {
             endpoint = new URL("/v1/agent/turn", apiUrl);
         } catch {
-            throw new Error("CLI Tool Agent: Api Url must be a valid service URL.");
+            throw new Error("Patchloom AI Coding Agent: Api Url must be a valid service URL.");
         }
         if (endpoint.protocol !== "https:" && endpoint.hostname !== "localhost" && endpoint.hostname !== "127.0.0.1")
             throw new Error("The agent service URL must use HTTPS.");
@@ -363,7 +363,7 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
-  <title>CLI Tool Agent</title>
+  <title>Patchloom AI Coding Agent</title>
   <style>
     body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 8px; }
     #messages { display: flex; flex-direction: column; gap: 10px; }

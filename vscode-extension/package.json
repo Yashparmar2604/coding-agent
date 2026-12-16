@@ -1,7 +1,7 @@
 {
   "name": "cli-tool-vscode-agent",
-  "displayName": "Yash Parmar AI Coding Agent",
-  "description": "AI coding assistant for VS Code. Reads workspace files and proposes edits and terminal commands with your approval, powered by Render and OpenRouter.",
+  "displayName": "Patchloom AI Coding Agent",
+  "description": "Workspace-aware AI coding agent for VS Code. Reviews project files and proposes edits and terminal commands for your approval, powered by Render and OpenRouter.",
   "version": "0.1.1",
   "publisher": "yashparmar2604",
   "repository": {
@@ -12,6 +12,8 @@
     "url": "https://github.com/Yashparmar2604/coding-agent/issues"
   },
   "keywords": [
+    "Patchloom",
+    "AI coding agent",
     "AI coding assistant",
     "AI code generator",
     "code assistant",
@@ -39,11 +41,11 @@
     "commands": [
       {
         "command": "cliTool.openChat",
-        "title": "Yash Parmar AI Coding Agent: Open Chat"
+        "title": "Patchloom: Open AI Coding Agent"
       }
     ],
     "configuration": {
-      "title": "Yash Parmar AI Coding Agent",
+      "title": "Patchloom AI Coding Agent",
       "properties": {
         "cliTool.apiUrl": {
           "type": "string",
@@ -56,7 +58,7 @@
       "activitybar": [
         {
           "id": "cliTool",
-          "title": "Yash AI Agent",
+          "title": "Patchloom",
           "icon": "media/icon.svg"
         }
       ]

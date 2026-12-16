@@ -2,7 +2,7 @@
 
 ## 0.1.1
 
-- Improved Marketplace discoverability with a descriptive title, search terms,
+- Rebranded as Patchloom AI Coding Agent with improved Marketplace search terms
   and a gallery icon.
 
 ## 0.1.0
