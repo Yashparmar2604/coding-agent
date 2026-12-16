@@ -1,8 +1,8 @@
 {
   "name": "cli-tool-vscode-agent",
-  "displayName": "CLI Tool Agent",
-  "description": "A VS Code coding agent backed by the shared Render service.",
-  "version": "0.1.0",
+  "displayName": "Yash Parmar AI Coding Agent",
+  "description": "AI coding assistant for VS Code. Reads workspace files and proposes edits and terminal commands with your approval, powered by Render and OpenRouter.",
+  "version": "0.1.1",
   "publisher": "yashparmar2604",
   "repository": {
     "type": "git",
@@ -12,10 +12,16 @@
     "url": "https://github.com/Yashparmar2604/coding-agent/issues"
   },
   "keywords": [
+    "AI coding assistant",
+    "AI code generator",
+    "code assistant",
     "coding agent",
-    "AI",
-    "OpenRouter"
+    "VS Code AI",
+    "workspace agent",
+    "OpenRouter",
+    "Render"
   ],
+  "icon": "media/icon.png",
   "license": "UNLICENSED",
   "engines": {
     "vscode": "^1.96.0"
@@ -33,11 +39,11 @@
     "commands": [
       {
         "command": "cliTool.openChat",
-        "title": "CLI Tool Agent: Open Chat"
+        "title": "Yash Parmar AI Coding Agent: Open Chat"
       }
     ],
     "configuration": {
-      "title": "CLI Tool Agent",
+      "title": "Yash Parmar AI Coding Agent",
       "properties": {
         "cliTool.apiUrl": {
           "type": "string",
@@ -50,7 +56,7 @@
       "activitybar": [
         {
           "id": "cliTool",
-          "title": "CLI Tool Agent",
+          "title": "Yash AI Agent",
           "icon": "media/icon.svg"
         }
       ]
@@ -59,7 +65,7 @@
       "cliTool": [
         {
           "id": "cliTool.agentView",
-          "name": "Coding Agent"
+          "name": "AI Coding Chat"
         }
       ]
     }

@@ -1,7 +1,7 @@
-# CLI Tool Agent
+# Yash Parmar AI Coding Agent
 
-A VS Code coding agent that uses the shared Render service for model requests
-and works with the currently open workspace.
+An AI coding assistant for VS Code that works with the current workspace and
+uses your shared Render service for model requests.
 
 ## Setup
 
@@ -10,9 +10,9 @@ and works with the currently open workspace.
    to Render as a Docker Web Service.
 2. Set `OPENROUTER_API_KEY` and `OPENROUTER_DEFAULT_MODEL` in the Render
    service's environment settings.
-3. In VS Code Settings, set **CLI Tool Agent: Api Url** to the Render service
+3. In VS Code Settings, set **Yash Parmar AI Coding Agent: Api Url** to the Render service
    URL, such as `https://your-service.onrender.com`.
-4. Open a workspace folder and select the **CLI Tool Agent** activity-bar icon.
+4. Open a workspace folder and select the **Yash AI Agent** activity-bar icon.
 
 ## What it can do
 
