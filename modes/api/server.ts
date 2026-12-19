@@ -8,6 +8,7 @@ import { getAgentModal } from "../../ai/ai.config.ts";
 import {
     generatePublicAgentTurn,
     parseAgentMessages,
+    type AgentMode,
     type AgentMessage,
 } from "./agent.ts";
 import { getTelegramConfig } from "../telegram/config.ts";
@@ -22,7 +23,7 @@ interface ApiServerOptions {
     rateLimiter?: PublicRequestRateLimiter;
     agentRateLimiter?: PublicRequestRateLimiter;
     generateAnswer?: (prompt: string) => Promise<string>;
-    generateAgentTurn?: (messages: AgentMessage[]) => Promise<{
+    generateAgentTurn?: (messages: AgentMessage[], mode: AgentMode) => Promise<{
         content: string;
         toolCalls: unknown[];
     }>;
@@ -80,7 +81,7 @@ async function handleRequest(
     rateLimiter: PublicRequestRateLimiter,
     agentRateLimiter: PublicRequestRateLimiter,
     generateAnswer: (prompt: string) => Promise<string>,
-    generateAgentTurn: (messages: AgentMessage[]) => Promise<{
+    generateAgentTurn: (messages: AgentMessage[], mode: AgentMode) => Promise<{
         content: string;
         toolCalls: unknown[];
     }>,
@@ -102,9 +103,14 @@ async function handleRequest(
             if (error instanceof ApiRequestError) throw error;
             throw new ApiRequestError(400, "Invalid JSON request.");
         }
+        const requestPayload = asRecord(payload);
+        const modeValue = requestPayload?.mode;
+        if (modeValue !== undefined && modeValue !== "agent" && modeValue !== "plan")
+            throw new ApiRequestError(400, "Mode must be agent or plan.");
+        const mode: AgentMode = modeValue === "plan" ? "plan" : "agent";
         let messages: AgentMessage[];
         try {
-            messages = parseAgentMessages(asRecord(payload)?.messages);
+            messages = parseAgentMessages(requestPayload?.messages, mode);
         } catch (error) {
             throw new ApiRequestError(400, error instanceof Error ? error.message : "Invalid agent messages.");
         }
@@ -115,7 +121,7 @@ async function handleRequest(
             throw new ApiRequestError(429, "Agent request limit reached. Try again in a minute.");
         }
 
-        const turn = await generateAgentTurn(messages);
+        const turn = await generateAgentTurn(messages, mode);
         sendJson(response, 200, turn);
         return;
     }

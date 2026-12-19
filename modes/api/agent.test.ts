@@ -41,3 +41,35 @@ test("agent request rejects unsupported tools and unsafe conversation roles", ()
         },
     ]), /invalid tool call/i);
 });
+
+test("plan requests permit workspace reads but reject edit and command tools", () => {
+    const messages = parseAgentMessages([
+        {
+            role: "assistant",
+            content: null,
+            tool_calls: [{
+                id: "call_123",
+                type: "function",
+                function: {
+                    name: "read_file",
+                    arguments: JSON.stringify({ path: "README.md" }),
+                },
+            }],
+        },
+    ], "plan");
+
+    assert.equal(messages[0]?.tool_calls?.[0]?.function.name, "read_file");
+    for (const name of ["write_file", "run_command"]) {
+        assert.throws(() => parseAgentMessages([
+            {
+                role: "assistant",
+                content: null,
+                tool_calls: [{
+                    id: "call_123",
+                    type: "function",
+                    function: { name, arguments: "{}" },
+                }],
+            },
+        ], "plan"), /invalid tool call/i);
+    }
+});

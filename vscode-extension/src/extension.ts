@@ -31,10 +31,14 @@ interface AgentTurn {
 }
 
 type ToolArguments = Record<string, unknown>;
+type AgentMode = "agent" | "plan";
 
 class AgentViewProvider implements vscode.WebviewViewProvider {
     private view: vscode.WebviewView | undefined;
-    private readonly messages: AgentMessage[] = [];
+    private readonly messages: Record<AgentMode, AgentMessage[]> = {
+        agent: [],
+        plan: [],
+    };
     private busy = false;
 
     resolveWebviewView(view: vscode.WebviewView): void {
@@ -44,12 +48,14 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
         view.webview.onDidReceiveMessage((message: unknown) => {
             if (!isRecord(message)) return;
             if (message.type === "clear" && !this.busy) {
-                this.messages.length = 0;
+                this.messages.agent.length = 0;
+                this.messages.plan.length = 0;
                 return;
             }
-            if (message.type !== "userMessage" || typeof message.text !== "string")
+            if (message.type !== "userMessage" || typeof message.text !== "string" ||
+                (message.mode !== "agent" && message.mode !== "plan"))
                 return;
-            void this.run(message.text);
+            void this.run(message.text, message.mode);
         });
     }
 
@@ -57,35 +63,36 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
         void this.view?.webview.postMessage({ type, ...value });
     }
 
-    private async run(prompt: string): Promise<void> {
+    private async run(prompt: string, mode: AgentMode): Promise<void> {
         const text = prompt.trim();
         if (!text || this.busy) return;
+        const messages = this.messages[mode];
         const root = vscode.workspace.workspaceFolders?.[0]?.uri;
         if (!root) {
             this.post("error", { text: "Open a workspace folder before using the coding agent." });
             return;
         }
-        if (this.messages.length >= 40) {
+        if (messages.length >= 40) {
             this.post("error", { text: "This conversation reached its context limit. Clear the chat and start a new one." });
             return;
         }
         this.busy = true;
         this.post("busy", { value: true });
-        this.messages.push({ role: "user", content: text });
+        messages.push({ role: "user", content: text });
 
         try {
             for (let turnIndex = 0; turnIndex < MAX_TURNS; turnIndex++) {
                 this.post("status", { text: `Thinking (${turnIndex + 1}/${MAX_TURNS})...` });
-                const turn = await this.requestTurn(this.messages);
+                const turn = await this.requestTurn(messages, mode);
                 if (turn.toolCalls.length === 0) {
                     if (turn.content.trim()) {
-                        this.messages.push({ role: "assistant", content: turn.content });
+                        messages.push({ role: "assistant", content: turn.content });
                         this.post("assistant", { text: turn.content });
                     }
                     return;
                 }
 
-                this.messages.push({
+                messages.push({
                     role: "assistant",
                     content: turn.content || null,
                     tool_calls: turn.toolCalls,
@@ -95,11 +102,11 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
                     this.post("status", { text: `Using ${call.function.name}...` });
                     let result: string;
                     try {
-                        result = await this.runTool(root, call);
+                        result = await this.runTool(root, call, mode);
                     } catch (error) {
                         result = `Tool error: ${errorMessage(error)}`;
                     }
-                    this.messages.push({
+                    messages.push({
                         role: "tool",
                         tool_call_id: call.id,
                         content: result.slice(0, 12_000),
@@ -120,7 +127,7 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
         }
     }
 
-    private async requestTurn(messages: AgentMessage[]): Promise<AgentTurn> {
+    private async requestTurn(messages: AgentMessage[], mode: AgentMode): Promise<AgentTurn> {
         let endpoint: URL;
         try {
             endpoint = new URL("/v1/agent/turn", API_BASE_URL);
@@ -133,7 +140,7 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
         const response = await fetch(endpoint, {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ messages }),
+            body: JSON.stringify({ mode, messages }),
             signal: AbortSignal.timeout(90_000),
         });
         const payload: unknown = await response.json().catch(() => undefined);
@@ -166,7 +173,9 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
         return { content: payload.content, toolCalls };
     }
 
-    private async runTool(root: vscode.Uri, call: AgentToolCall): Promise<string> {
+    private async runTool(root: vscode.Uri, call: AgentToolCall, mode: AgentMode): Promise<string> {
+        if (mode === "plan" && call.function.name !== "list_files" && call.function.name !== "read_file")
+            throw new Error("Plan mode is read-only and cannot edit files or run commands.");
         let args: unknown;
         try {
             args = JSON.parse(call.function.arguments);
@@ -361,31 +370,108 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
   <title>Patchloom AI Coding Agent</title>
   <style>
-    body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 8px; }
-    #messages { display: flex; flex-direction: column; gap: 10px; }
-    .message { border: 1px solid var(--vscode-panel-border); border-radius: 5px; padding: 8px; }
-    .label { font-size: 0.85em; font-weight: 600; opacity: 0.8; margin-bottom: 5px; }
-    .body { white-space: pre-wrap; overflow-wrap: anywhere; }
-    #status { min-height: 1.4em; opacity: 0.75; }
-    textarea { box-sizing: border-box; width: 100%; min-height: 90px; resize: vertical; }
-    button { margin: 6px 6px 0 0; }
+    :root {
+      color-scheme: var(--vscode-color-scheme);
+      --surface: var(--vscode-sideBar-background);
+      --border: var(--vscode-panel-border);
+      --accent: var(--vscode-button-background);
+      --accent-foreground: var(--vscode-button-foreground);
+      --muted: var(--vscode-descriptionForeground);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0 0 12px; color: var(--vscode-foreground); background: var(--surface); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
+    button, textarea { font: inherit; color: inherit; }
+    .topbar { position: sticky; top: 0; z-index: 1; padding: 12px 12px 10px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand-mark { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px; color: var(--accent-foreground); background: var(--accent); font-size: 14px; font-weight: 700; }
+    .brand-name { font-size: 13px; font-weight: 650; letter-spacing: .01em; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 12px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--vscode-input-background); }
+    .mode-button { min-height: 31px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 600; }
+    .mode-button[aria-pressed="true"] { color: var(--vscode-foreground); background: var(--vscode-editor-background); box-shadow: 0 1px 3px #0003; }
+    .mode-button:disabled { cursor: default; opacity: .65; }
+    .mode-description { margin: 7px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    #conversation { padding: 16px 12px 8px; }
+    #welcome { padding: 10px 4px 16px; }
+    #welcome h2 { margin: 0 0 7px; font-size: 17px; font-weight: 650; }
+    #welcome p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .starter { margin-top: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; text-align: left; cursor: pointer; font-size: 11px; }
+    .starter:hover, .clear-button:hover { background: var(--vscode-toolbar-hoverBackground); }
+    #messages { display: flex; flex-direction: column; gap: 12px; }
+    .message { min-width: 0; }
+    .message.user { margin-left: 12px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px 10px 3px 10px; background: var(--vscode-input-background); }
+    .message.assistant { padding: 1px 2px 6px; }
+    .message.tool { padding: 8px 9px; border-left: 2px solid var(--vscode-textLink-foreground); background: var(--vscode-textCodeBlock-background); }
+    .message.error { padding: 8px 9px; border-left: 2px solid var(--vscode-errorForeground); }
+    .label { margin-bottom: 5px; color: var(--muted); font-size: 10px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+    .body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: 12px; }
+    #status { min-height: 15px; margin: 0; padding: 0 12px 8px; color: var(--muted); font-size: 11px; }
+    .composer { margin: 0 10px; padding: 8px; border: 1px solid var(--vscode-input-border, var(--border)); border-radius: 10px; background: var(--vscode-input-background); }
+    .composer:focus-within { border-color: var(--vscode-focusBorder); }
+    textarea { display: block; width: 100%; min-height: 66px; max-height: 180px; padding: 2px 2px 7px; resize: vertical; border: 0; outline: 0; background: transparent; font-size: 12px; line-height: 1.5; }
+    textarea::placeholder { color: var(--muted); }
+    .composer-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .hint { color: var(--muted); font-size: 10px; }
+    .send-button { min-width: 61px; min-height: 28px; padding: 4px 10px; border: 0; border-radius: 6px; color: var(--accent-foreground); background: var(--accent); cursor: pointer; font-size: 11px; font-weight: 650; }
+    .send-button:disabled { opacity: .55; cursor: default; }
+    .bottom-actions { display: flex; justify-content: flex-end; padding: 5px 10px 0; }
+    .clear-button { padding: 4px 7px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; font-size: 10px; }
   </style>
 </head>
 <body>
-  <p>Ask about your open workspace. Relevant files are read only when needed. File writes and shell commands always require your approval. Prompts, files the agent reads, and approved command output are sent to the configured Render service and OpenRouter.</p>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">P</div>
+      <div><div class="brand-name">Patchloom</div><div class="brand-caption">AI coding workspace</div></div>
+    </div>
+    <div class="mode-switch" role="group" aria-label="Assistant mode">
+      <button class="mode-button" id="agentMode" type="button" aria-pressed="true">✦ Agent</button>
+      <button class="mode-button" id="planMode" type="button" aria-pressed="false">≡ Plan</button>
+    </div>
+    <p class="mode-description" id="modeDescription">Make changes with approval before files are written or commands run.</p>
+  </header>
+  <main id="conversation">
+    <section id="welcome">
+      <h2>What are we building?</h2>
+      <p>Ask about your open workspace. Choose Plan to map out an approach first, or Agent to work on changes.</p>
+      <button class="starter" id="starter" type="button">✦ &nbsp; Explore this project and suggest improvements</button>
+    </section>
   <div id="messages" role="log" aria-live="polite"></div>
+  </main>
   <p id="status"></p>
-  <textarea id="prompt" aria-label="Message" placeholder="What should I help with?"></textarea>
-  <div><button id="send">Send</button><button id="clear">Clear chat</button></div>
+  <form class="composer" id="composer">
+    <textarea id="prompt" aria-label="Message" placeholder="Ask Patchloom anything..." rows="3"></textarea>
+    <div class="composer-actions">
+      <span class="hint">Enter to send · Shift+Enter for a new line</span>
+      <button class="send-button" id="send" type="submit">Send ↑</button>
+    </div>
+  </form>
+  <div class="bottom-actions"><button class="clear-button" id="clear" type="button">Clear conversation</button></div>
   <script nonce="${nonce}">
     const vscode = acquireVsCodeApi();
     const messages = document.getElementById('messages');
     const prompt = document.getElementById('prompt');
     const send = document.getElementById('send');
     const status = document.getElementById('status');
-    function addMessage(label, text) {
+    const clear = document.getElementById('clear');
+    const welcome = document.getElementById('welcome');
+    const modeDescription = document.getElementById('modeDescription');
+    const modeButtons = [document.getElementById('agentMode'), document.getElementById('planMode')];
+    let mode = 'agent';
+    function selectMode(nextMode) {
+      mode = nextMode;
+      modeButtons[0].setAttribute('aria-pressed', String(mode === 'agent'));
+      modeButtons[1].setAttribute('aria-pressed', String(mode === 'plan'));
+      modeDescription.textContent = mode === 'plan'
+        ? 'Read-only exploration and a clear implementation plan. No files are changed.'
+        : 'Make changes with approval before files are written or commands run.';
+    }
+    modeButtons[0].addEventListener('click', () => selectMode('agent'));
+    modeButtons[1].addEventListener('click', () => selectMode('plan'));
+    function addMessage(label, text, kind) {
+      welcome.hidden = true;
       const card = document.createElement('section');
-      card.className = 'message';
+      card.className = 'message ' + kind;
       const heading = document.createElement('div');
       heading.className = 'label';
       heading.textContent = label;
@@ -394,32 +480,50 @@ class AgentViewProvider implements vscode.WebviewViewProvider {
       body.textContent = text;
       card.append(heading, body);
       messages.append(card);
-      card.scrollIntoView({ block: 'end' });
+      card.scrollIntoView({ block: 'nearest' });
     }
     function submit() {
       const text = prompt.value.trim();
       if (!text || send.disabled) return;
-      addMessage('You', text);
+      addMessage('You', text, 'user');
       prompt.value = '';
-      vscode.postMessage({ type: 'userMessage', text });
+      prompt.style.height = '';
+      vscode.postMessage({ type: 'userMessage', text, mode });
     }
-    send.addEventListener('click', submit);
-    prompt.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) submit();
+    document.getElementById('composer').addEventListener('submit', event => {
+      event.preventDefault();
+      submit();
     });
-    const clear = document.getElementById('clear');
+    prompt.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        submit();
+      }
+    });
+    prompt.addEventListener('input', () => {
+      prompt.style.height = 'auto';
+      prompt.style.height = Math.min(prompt.scrollHeight, 180) + 'px';
+    });
+    document.getElementById('starter').addEventListener('click', () => {
+      prompt.value = 'Explore this project and suggest improvements.';
+      prompt.focus();
+    });
     clear.addEventListener('click', () => {
       messages.replaceChildren();
+      welcome.hidden = false;
       vscode.postMessage({ type: 'clear' });
     });
     window.addEventListener('message', event => {
       const message = event.data;
-      if (message.type === 'assistant') addMessage('Agent', message.text);
-      if (message.type === 'error') addMessage('Error', message.text);
-      if (message.type === 'tool') addMessage('Tool: ' + message.name, message.text);
+      if (message.type === 'assistant') addMessage(mode === 'plan' ? 'Plan' : 'Patchloom', message.text, 'assistant');
+      if (message.type === 'error') addMessage('Error', message.text, 'error');
+      if (message.type === 'tool') addMessage('Workspace · ' + message.name, message.text, 'tool');
       if (message.type === 'status') status.textContent = message.text;
-      if (message.type === 'busy') send.disabled = message.value;
-      if (message.type === 'busy') clear.disabled = message.value;
+      if (message.type === 'busy') {
+        send.disabled = message.value;
+        clear.disabled = message.value;
+        modeButtons.forEach(button => button.disabled = message.value);
+      }
     });
   </script>
 </body>

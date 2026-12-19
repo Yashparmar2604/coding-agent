@@ -10,6 +10,8 @@ OpenRouter.
 ## What Patchloom can do
 
 - Chat about the code in your open workspace.
+- Choose **Agent** mode to make changes with approval, or **Plan** mode for
+  read-only exploration and an ordered implementation plan.
 - List and read eligible workspace text files for context.
 - Propose creating or replacing files; review the proposed content and approve
   each write in VS Code.
@@ -41,8 +43,9 @@ The shared API endpoint is public and rate-limited by client IP, not protected
 by individual user accounts. In-memory rate limits reset when the service
 restarts. The service owner should configure an OpenRouter spending limit.
 
-File writes and terminal commands require explicit approval in VS Code. Review
-each proposed change and command before approving it.
+Agent-mode file writes and terminal commands require explicit approval in VS
+Code. Plan mode only exposes read-only workspace tools and cannot write files or
+run commands. Review each proposed change and command before approving it.
 
 ## Troubleshooting
 

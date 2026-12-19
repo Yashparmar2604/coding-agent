@@ -44,9 +44,11 @@ test("public API serves health checks and generated answers", async () => {
 
 test("public API returns bounded agent tool calls from the hosted model", async () => {
     let received;
+    let receivedMode;
     const server = createPublicApiServer({
-        generateAgentTurn: async (messages) => {
+        generateAgentTurn: async (messages, mode) => {
             received = messages;
+            receivedMode = mode;
             return {
                 content: "",
                 toolCalls: [{
@@ -65,7 +67,10 @@ test("public API returns bounded agent tool calls from the hosted model", async 
         const response = await fetch(`${baseUrl}/v1/agent/turn`, {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ messages: [{ role: "user", content: "Inspect this project." }] }),
+            body: JSON.stringify({
+                mode: "plan",
+                messages: [{ role: "user", content: "Inspect this project." }],
+            }),
         });
         assert.equal(response.status, 200);
         assert.deepEqual(await response.json(), {
@@ -80,6 +85,45 @@ test("public API returns bounded agent tool calls from the hosted model", async 
             }],
         });
         assert.deepEqual(received, [{ role: "user", content: "Inspect this project." }]);
+        assert.equal(receivedMode, "plan");
+    });
+});
+
+test("public API rejects invalid modes and write tools in Plan mode", async () => {
+    let generated = false;
+    const server = createPublicApiServer({
+        generateAgentTurn: async () => {
+            generated = true;
+            return { content: "", toolCalls: [] };
+        },
+    });
+
+    await withServer(server, async (baseUrl) => {
+        const request = (body) => fetch(`${baseUrl}/v1/agent/turn`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        const invalidMode = await request({
+            mode: "execute",
+            messages: [{ role: "user", content: "Make changes." }],
+        });
+        assert.equal(invalidMode.status, 400);
+
+        const writeTool = await request({
+            mode: "plan",
+            messages: [{
+                role: "assistant",
+                content: null,
+                tool_calls: [{
+                    id: "call_1",
+                    type: "function",
+                    function: { name: "write_file", arguments: "{}" },
+                }],
+            }],
+        });
+        assert.equal(writeTool.status, 400);
+        assert.equal(generated, false);
     });
 });
 
