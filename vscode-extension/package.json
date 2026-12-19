@@ -2,7 +2,7 @@
   "name": "cli-tool-vscode-agent",
   "displayName": "Patchloom AI Coding Agent",
   "description": "AI coding agent for VS Code: chat with your workspace, review proposed file edits, and approve terminal commands. Powered by your Render service and OpenRouter.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "publisher": "yashparmar2604",
   "repository": {
     "type": "git",

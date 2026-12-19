@@ -141,7 +141,7 @@ npm run package
 
 Install **[Patchloom AI Coding Agent from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=yashparmar2604.cli-tool-vscode-agent)**,
 or select **...** > **Install from VSIX...** and choose the generated
-`cli-tool-vscode-agent-0.1.3.vsix` file. Open a workspace folder, then select
+`cli-tool-vscode-agent-0.1.4.vsix` file. Open a workspace folder, then select
 the **Patchloom** activity-bar icon.
 
 The Marketplace extension ID is `yashparmar2604.cli-tool-vscode-agent`. If
